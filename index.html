@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>원과 현의 성질 탐구하기 - 중학교 3학년 수학</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body {
+            font-family: 'Pretendard', sans-serif;
+            user-select: none;
+        }
+        .math-line {
+            text-decoration: overline;
+            display: inline-block;
+            margin-top: 2px;
+        }
+        .canvas-container {
+            position: relative;
+            touch-action: none;
+        }
+        /* Overline styling for line segment notation in Korean math */
+        .segment {
+            position: relative;
+            display: inline-block;
+            padding-top: 2px;
+        }
+        .segment::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            border-top: 1.5px solid currentColor;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white/20 p-2 rounded-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" stroke-width="2"/>
+                        <line x1="12" y1="3" x2="12" y2="21" stroke-width="2" stroke-dasharray="2 2"/>
+                        <line x1="5" y1="16" x2="19" y2="16" stroke-width="2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-xl font-bold">원과 현의 성질 탐구실</h1>
+                    <p class="text-xs text-indigo-200">중학교 3학년 수학 | 원의 성질</p>
+                </div>
+            </div>
+            <div class="hidden sm:block text-xs bg-indigo-700/80 px-3 py-1.5 rounded-full border border-indigo-400/30">
+                무료 / 로그인 불필요
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-[60px] z-40">
+        <div class="max-w-6xl mx-auto px-4 flex space-x-1 md:space-x-4 overflow-x-auto">
+            <button id="tab-btn-explore" onclick="switchTab('explore')" class="tab-btn py-3 px-4 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap">
+                <span>🔍 1. 인터랙티브 탐구</span>
+            </button>
+            <button id="tab-btn-proof" onclick="switchTab('proof')" class="tab-btn py-3 px-4 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+                <span>🧩 2. 합동 증명 완성하기</span>
+            </button>
+            <button id="tab-btn-concept" onclick="switchTab('concept')" class="tab-btn py-3 px-4 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+                <span>📐 3. 개념 정리</span>
+            </button>
+            <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="tab-btn py-3 px-4 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+                <span>✏️ 4. 실력 확인 퀴즈</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
+
+        <!-- TAB 1: INTERACTIVE EXPLORATION -->
+        <section id="tab-explore" class="tab-content block">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6">
+                <h2 class="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2">
+                    <span>원에서 현에 내린 수선 조작해보기</span>
+                </h2>
+                <p class="text-sm text-slate-600">
+                    아래 원에서 현 <span class="segment">AB</span>나 수선의 발 <span class="segment">M</span>을 마우스나 손가락으로 드래그해 보세요. 
+                    원의 중심 $O$에서 현 <span class="segment">AB</span>에 내린 수선의 발 $M$이 현을 어떻게 나누는지 확인할 수 있습니다.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Canvas Interactive Area -->
+                <div class="lg:col-span-7 bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col items-center">
+                    <div class="canvas-container w-full max-w-[480px] aspect-square bg-slate-50 rounded-lg border border-slate-200 relative overflow-hidden flex items-center justify-center">
+                        <canvas id="geometryCanvas" width="450" height="450" class="w-full h-full cursor-pointer"></canvas>
+                        
+                        <!-- Drag hint badge -->
+                        <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-xs font-medium px-2.5 py-1 rounded-md shadow-sm border border-slate-200 text-slate-600 flex items-center gap-1.5 pointer-events-none">
+                            <span class="inline-block w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
+                            마우스/터치로 현 <span class="segment">AB</span> 조작 가능
+                        </div>
+                    </div>
+
+                    <!-- Display Control Options -->
+                    <div class="w-full mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        <label class="flex items-center gap-2 p-2 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition">
+                            <input type="checkbox" id="chk-show-radii" checked onchange="drawGeometry()" class="w-4 h-4 text-indigo-600 rounded">
+                            <span class="font-medium">반지름(<span class="segment">OA</span>, <span class="segment">OB</span>) 표시</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition">
+                            <input type="checkbox" id="chk-show-triangles" checked onchange="drawGeometry()" class="w-4 h-4 text-indigo-600 rounded">
+                            <span class="font-medium">직각삼각형 색상</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition">
+                            <input type="checkbox" id="chk-show-congruence" checked onchange="drawGeometry()" class="w-4 h-4 text-indigo-600 rounded">
+                            <span class="font-medium">길이 같음 기호(∥)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Live Measurements & Analysis Panel -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center justify-between">
+                            <span>📊 실시간 측정 데이터</span>
+                            <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded font-normal">자동 업데이트</span>
+                        </h3>
+
+                        <div class="space-y-3">
+                            <div class="p-3 bg-indigo-50/50 border border-indigo-100 rounded-lg flex justify-between items-center">
+                                <div>
+                                    <span class="text-xs text-indigo-600 font-semibold block">현의 좌측 부분 <span class="segment">AM</span></span>
+                                    <span id="val-am" class="text-xl font-bold text-indigo-900">0.0 cm</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-xs text-indigo-600 font-semibold block">현의 우측 부분 <span class="segment">BM</span></span>
+                                    <span id="val-bm" class="text-xl font-bold text-indigo-900">0.0 cm</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <span class="text-slate-500 block">반지름 <span class="segment">OA</span></span>
+                                    <span id="val-oa" class="text-sm font-bold text-slate-700">0.0 cm</span>
+                                </div>
+                                <div class="div p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <span class="text-slate-500 block">반지름 <span class="segment">OB</span></span>
+                                    <span id="val-ob" class="text-sm font-bold text-slate-700">0.0 cm</span>
+                                </div>
+                                <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <span class="text-slate-500 block">중심과 현 사이 거리 <span class="segment">OM</span></span>
+                                    <span id="val-om" class="text-sm font-bold text-slate-700">0.0 cm</span>
+                                </div>
+                                <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                                    <span class="text-slate-500 block">수직 각도 $\angle OMA$</span>
+                                    <span class="text-sm font-bold text-rose-600">90.0°</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mathematical Observation Card -->
+                        <div class="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs leading-relaxed">
+                            <p class="font-bold mb-1 flex items-center gap-1">
+                                💡 관찰 결과:
+                            </p>
+                            <p>
+                                현의 위치를 아무리 바꿔도 <strong class="text-amber-900 underline"><span class="segment">AM</span>의 길이와 <span class="segment">BM</span>의 길이는 항상 같습니다.</strong>
+                                즉, 원의 중심에서 현에 내린 수선은 그 현을 <strong>수직이등분</strong>합니다!
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Preset Slider -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                        <label class="block text-xs font-bold text-slate-700 mb-2">
+                            중심에서 현까지의 거리 조절 (<span class="segment">OM</span>)
+                        </label>
+                        <input type="range" id="slider-dist" min="20" max="150" value="80" oninput="onSliderChange(this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                            <span>중심에 가까움 (현이 길어짐)</span>
+                            <span>원주에 가까움 (현이 짧아짐)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: PROOF PUZZLE -->
+        <section id="tab-proof" class="tab-content hidden">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 max-w-3xl mx-auto">
+                <div class="border-b border-slate-200 pb-4 mb-6">
+                    <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">논리적 사고력 키우기</span>
+                    <h2 class="text-xl font-bold text-slate-800 mt-2">왜 수직이등분할까요? (RHS 합동 증명)</h2>
+                    <p class="text-sm text-slate-600 mt-1">
+                        직각삼각형의 합동 조건을 이용하여, 원의 중심에서 현에 내린 수선이 현을 이등분함을 논리적으로 증명해보세요.
+                    </p>
+                </div>
+
+                <!-- Proof Diagram -->
+                <div class="flex justify-center my-4">
+                    <div class="w-56 h-56 bg-slate-50 border border-slate-200 rounded-full relative flex items-center justify-center">
+                        <svg class="w-full h-full" viewBox="0 0 200 200">
+                            <!-- Circle -->
+                            <circle cx="100" cy="100" r="80" fill="none" stroke="#64748b" stroke-width="2"/>
+                            <!-- Triangles -->
+                            <polygon points="100,100 43.4,156.6 100,156.6" fill="rgba(99, 102, 241, 0.15)"/>
+                            <polygon points="100,100 156.6,156.6 100,156.6" fill="rgba(16, 185, 129, 0.15)"/>
+                            <!-- Chord AB -->
+                            <line x1="43.4" y1="156.6" x2="156.6" y2="156.6" stroke="#1e293b" stroke-width="2.5"/>
+                            <!-- OM Perpendicular -->
+                            <line x1="100" y1="100" x2="100" y2="156.6" stroke="#e11d48" stroke-width="2.5"/>
+                            <!-- Radii OA, OB -->
+                            <line x1="100" y1="100" x2="43.4" y2="156.6" stroke="#4f46e5" stroke-width="2" stroke-dasharray="4"/>
+                            <line x1="100" y1="100" x2="156.6" y2="156.6" stroke="#4f46e5" stroke-width="2" stroke-dasharray="4"/>
+                            <!-- Right angle marker -->
+                            <path d="M 90,156.6 L 90,146.6 L 100,146.6" fill="none" stroke="#e11d48" stroke-width="1.5"/>
+                            <!-- Congruence tick marks on OA and OB -->
+                            <line x1="68" y1="125" x2="75" y2="132" stroke="#4f46e5" stroke-width="2"/>
+                            <line x1="125" y1="132" x2="132" y2="125" stroke="#4f46e5" stroke-width="2"/>
+                            <!-- Points Labels -->
+                            <text x="100" y="92" text-anchor="middle" font-weight="bold" font-size="14" fill="#1e293b">O</text>
+                            <text x="32" y="166" text-anchor="middle" font-weight="bold" font-size="14" fill="#1e293b">A</text>
+                            <text x="168" y="166" text-anchor="middle" font-weight="bold" font-size="14" fill="#1e293b">B</text>
+                            <text x="100" y="176" text-anchor="middle" font-weight="bold" font-size="14" fill="#e11d48">M</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Step by step Fill in the blanks -->
+                <div class="space-y-4 bg-slate-50 p-5 rounded-xl border border-slate-200">
+                    <p class="text-sm leading-relaxed font-medium text-slate-800">
+                        원 $O$의 중심에서 현 <span class="segment">AB</span>에 내린 수선의 발을 $M$이라 하자.<br>
+                        $\triangle OAM$과 $\triangle OBM$에서
+                    </p>
+
+                    <div class="space-y-3 text-sm text-slate-700 pl-2">
+                        <!-- Step 1 -->
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span>(1) $\angle OMA = $</span>
+                            <select id="p-step1" class="border border-slate-300 rounded px-2 py-1 bg-white focus:ring-2 focus:ring-indigo-500 font-semibold">
+                                <option value="">[선택]</option>
+                                <option value="OMB">∠OMB = 90°</option>
+                                <option value="OAB">∠OAB</option>
+                                <option value="AOB">∠AOB</option>
+                            </select>
+                            <span class="text-xs text-slate-500">(직각삼각형)</span>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span>(2) 빗변의 길이 <span class="segment">OA</span> = </span>
+                            <select id="p-step2" class="border border-slate-300 rounded px-2 py-1 bg-white focus:ring-2 focus:ring-indigo-500 font-semibold">
+                                <option value="">[선택]</option>
+                                <option value="OM">OM</option>
+                                <option value="OB">OB</option>
+                                <option value="AB">AB</option>
+                            </select>
+                            <span class="text-xs text-slate-500">(원의 반지름)</span>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span>(3) 선분 </span>
+                            <select id="p-step3" class="border border-slate-300 rounded px-2 py-1 bg-white focus:ring-2 focus:ring-indigo-500 font-semibold">
+                                <option value="">[선택]</option>
+                                <option value="AM">AM</option>
+                                <option value="BM">BM</option>
+                                <option value="OM">OM</option>
+                            </select>
+                            <span>은 공통</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200 space-y-3 text-sm">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span>따라서 (1), (2), (3)에 의해 $\triangle OAM \equiv \triangle OBM$ (</span>
+                            <select id="p-step4" class="border border-slate-300 rounded px-2 py-1 bg-white focus:ring-2 focus:ring-indigo-500 font-bold text-indigo-600">
+                                <option value="">[합동 조건 선택]</option>
+                                <option value="SSS">SSS 합동</option>
+                                <option value="SAS">SAS 합동</option>
+                                <option value="RHS">RHS 합동</option>
+                                <option value="RHA">RHA 합동</option>
+                            </select>
+                            <span>) 이다.</span>
+                        </div>
+
+                        <p class="font-bold text-indigo-900">
+                            결론적으로 <span class="segment">AM</span> = <span class="segment">BM</span> 이므로, 원의 중심에서 현에 내린 수선은 그 현을 <span class="text-rose-600">수직이등분</span>한다.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-5 flex justify-between items-center">
+                    <button onclick="checkProofAnswer()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition">
+                        증명 채우기 확인하기
+                    </button>
+                </div>
+
+                <!-- Proof Feedback Box -->
+                <div id="proof-feedback" class="mt-4 hidden p-4 rounded-lg text-sm font-medium"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: KEY CONCEPTS -->
+        <section id="tab-concept" class="tab-content hidden">
+            <div class="max-w-3xl mx-auto space-y-6">
+                <!-- Main Concept Card -->
+                <div class="bg-gradient-to-br from-indigo-500 to-indigo-700 text-white p-6 rounded-2xl shadow-lg">
+                    <div class="flex items-center gap-2 text-indigo-200 text-xs font-bold tracking-wider uppercase mb-1">
+                        교과서 핵심 정오표
+                    </div>
+                    <h2 class="text-2xl font-extrabold mb-3">현의 수직이등분선과 원의 중심</h2>
+                    <p class="text-indigo-100 text-sm leading-relaxed">
+                        원과 현 사이에는 서로 역의 관계가 성립하는 두 가지 매우 중요한 성질이 있습니다.
+                    </p>
+                </div>
+
+                <!-- Concept Breakdown 1 & 2 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-300 transition">
+                        <div class="w-8 h-8 bg-indigo-100 text-indigo-700 rounded-lg font-bold flex items-center justify-center mb-3">
+                            1
+                        </div>
+                        <h3 class="font-bold text-slate-800 text-base mb-2">
+                            원의 중심에서 현에 내린 수선
+                        </h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-3">
+                            원의 중심에서 현에 내린 수선은 그 현을 <strong>수직이등분</strong>합니다.
+                        </p>
+                        <div class="p-2.5 bg-slate-50 rounded-md text-xs font-mono text-slate-700 border border-slate-100">
+                            $\overline{OM} \perp \overline{AB} \implies \overline{AM} = \overline{BM}$
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:border-indigo-300 transition">
+                        <div class="w-8 h-8 bg-emerald-100 text-emerald-700 rounded-lg font-bold flex items-center justify-center mb-3">
+                            2
+                        </div>
+                        <h3 class="font-bold text-slate-800 text-base mb-2">
+                            현의 수직이등분선
+                        </h3>
+                        <p class="text-slate-600 text-sm leading-relaxed mb-3">
+                            원의 임의의 현의 수직이등분선은 반드시 <strong>그 원의 중심</strong>을 지납니다.
+                        </p>
+                        <div class="p-2.5 bg-slate-50 rounded-md text-xs font-mono text-slate-700 border border-slate-100">
+                            $\overline{AM} = \overline{BM}$이고 수선 $\implies O \in (\text{수직이등분선})$
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Essential Math Tip (Pythagoras) -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                        <span>💡 계산 문제 핵심 공식 (피타고라스 정리 연계)</span>
+                    </h3>
+                    <p class="text-slate-600 text-sm mb-4">
+                        원에서 현의 길이나 반지름을 구할 때는 수선의 발 $M$으로 생긴 <strong>직각삼각형 $\triangle OAM$</strong>에 피타고라스 정리를 적용합니다.
+                    </p>
+                    <div class="flex flex-col sm:flex-row items-center justify-around bg-slate-50 p-4 rounded-xl border border-slate-200 gap-4">
+                        <div class="text-center font-semibold text-indigo-900 text-lg">
+                            $\overline{OA}^2 = \overline{OM}^2 + \overline{AM}^2$
+                        </div>
+                        <div class="text-xs text-slate-500 border-l border-slate-300 pl-4 space-y-1 text-left">
+                            <p>• 반지름 $r = \overline{OA}$</p>
+                            <p>• 중심과 현 사이 거리 $d = \overline{OM}$</p>
+                            <p>• 현 길이의 절반 $\frac{1}{2}\overline{AB} = \overline{AM}$</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: PRACTICE QUIZ -->
+        <section id="tab-quiz" class="tab-content hidden">
+            <div class="max-w-3xl mx-auto space-y-6">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">중3 실력 확인 문제</h2>
+                        <p class="text-xs text-slate-500">배운 개념을 적용하여 문제를 풀어보세요.</p>
+                    </div>
+                    <div id="quiz-score-badge" class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold text-sm border border-indigo-200">
+                        점수: - / 3
+                    </div>
+                </div>
+
+                <!-- Problem 1 -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="bg-indigo-600 text-white font-bold text-xs px-2.5 py-1 rounded">문제 1</span>
+                        <span class="text-xs text-slate-400">기본 난이도</span>
+                    </div>
+                    <p class="text-slate-800 font-medium text-sm leading-relaxed">
+                        반지름의 길이가 $5\text{ cm}$인 원 $O$에서 중심 $O$로부터 현 <span class="segment">AB</span>까지의 거리가 $3\text{ cm}$일 때, 현 <span class="segment">AB</span>의 길이는 몇 $\text{cm}$인가요?
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                        <button onclick="selectQuizOption(1, 1, false)" class="q-opt-1 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">① 4 cm</button>
+                        <button onclick="selectQuizOption(1, 2, false)" class="q-opt-1 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">② 6 cm</button>
+                        <button onclick="selectQuizOption(1, 3, true)" class="q-opt-1 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">③ 8 cm</button>
+                        <button onclick="selectQuizOption(1, 4, false)" class="q-opt-1 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">④ 10 cm</button>
+                    </div>
+                    <div id="q-exp-1" class="hidden p-3 bg-slate-50 rounded-lg text-xs text-slate-700 border border-slate-200 leading-relaxed">
+                        <strong>[해설]</strong> 수선의 발을 $M$이라 하면 직각삼각형 $\triangle OAM$에서<br>
+                        $\overline{AM} = \sqrt{\overline{OA}^2 - \overline{OM}^2} = \sqrt{5^2 - 3^2} = \sqrt{16} = 4\text{ cm}$.<br>
+                        원의 중심에서 현에 내린 수선은 현을 수직이등분하므로 $\overline{AB} = 2 \times \overline{AM} = 8\text{ cm}$.
+                    </div>
+                </div>
+
+                <!-- Problem 2 -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="bg-indigo-600 text-white font-bold text-xs px-2.5 py-1 rounded">문제 2</span>
+                        <span class="text-xs text-slate-400">응용 난이도</span>
+                    </div>
+                    <p class="text-slate-800 font-medium text-sm leading-relaxed">
+                        원 $O$에서 길이가 $12\text{ cm}$인 현 <span class="segment">AB</span>에 내린 수선 <span class="segment">OM</span>의 길이가 $8\text{ cm}$입니다. 이 원 $O$의 반지름의 길이는 얼마인가요?
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                        <button onclick="selectQuizOption(2, 1, false)" class="q-opt-2 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">① 9 cm</button>
+                        <button onclick="selectQuizOption(2, 2, true)" class="q-opt-2 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">② 10 cm</button>
+                        <button onclick="selectQuizOption(2, 3, false)" class="q-opt-2 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">③ 12 cm</button>
+                        <button onclick="selectQuizOption(2, 4, false)" class="q-opt-2 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">④ 14 cm</button>
+                    </div>
+                    <div id="q-exp-2" class="hidden p-3 bg-slate-50 rounded-lg text-xs text-slate-700 border border-slate-200 leading-relaxed">
+                        <strong>[해설]</strong> 수선의 발 $M$에 의해 $\overline{AM} = \frac{1}{2}\overline{AB} = 6\text{ cm}$.<br>
+                        직각삼각형 $\triangle OAM$에서 피타고라스 정리에 의해<br>
+                        반지름 $r = \overline{OA} = \sqrt{\overline{OM}^2 + \overline{AM}^2} = \sqrt{8^2 + 6^2} = \sqrt{100} = 10\text{ cm}$.
+                    </div>
+                </div>
+
+                <!-- Problem 3 -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="bg-indigo-600 text-white font-bold text-xs px-2.5 py-1 rounded">문제 3</span>
+                        <span class="text-xs text-slate-400">실생활 창의 문제</span>
+                    </div>
+                    <p class="text-slate-800 font-medium text-sm leading-relaxed">
+                        유물 출토지에서 부서진 원형 수막새 조각을 발견했습니다. 수막새의 테두리 위 두 점 $A, B$ 사이의 거리(현의 길이)가 $16\text{ cm}$이고, 현 <span class="segment">AB</span>의 수직이등분선상에서 원주까지의 가장 짧은 거리가 $4\text{ cm}$일 때, 원래 수막새의 반지름 길이는 얼마였을까요?
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+                        <button onclick="selectQuizOption(3, 1, false)" class="q-opt-3 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">① 8 cm</button>
+                        <button onclick="selectQuizOption(3, 2, true)" class="q-opt-3 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">② 10 cm</button>
+                        <button onclick="selectQuizOption(3, 3, false)" class="q-opt-3 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">③ 12 cm</button>
+                        <button onclick="selectQuizOption(3, 4, false)" class="q-opt-3 border border-slate-200 p-2.5 rounded-lg text-sm hover:bg-slate-50 transition">④ 16 cm</button>
+                    </div>
+                    <div id="q-exp-3" class="hidden p-3 bg-slate-50 rounded-lg text-xs text-slate-700 border border-slate-200 leading-relaxed">
+                        <strong>[해설]</strong> 반지름을 $r$이라 하면 $\overline{OA} = r$, $\overline{AM} = 8\text{ cm}$.<br>
+                        수선상 원주까지의 거리가 $4\text{ cm}$이므로 $\overline{OM} = r - 4$.<br>
+                        직각삼각형 $\triangle OAM$에서 $r^2 = (r-4)^2 + 8^2$<br>
+                        $r^2 = r^2 - 8r + 16 + 64 \implies 8r = 80 \implies r = 10\text{ cm}$.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-400 text-xs py-6 mt-12 border-t border-slate-700">
+        <div class="max-w-6xl mx-auto px-4 text-center space-y-2">
+            <p class="font-medium text-slate-300">중학교 3학년 수학 | 원의 성질 - 원의 중심과 현의 수직이등분선 탐구</p>
+            <p>본 콘텐츠는 학생들의 직관적 이해와 논리적 추론 능력 향상을 위해 제작된 교육용 애플리케이션입니다.</p>
+        </div>
+    </footer>
+
+    <!-- Interactive Canvas & Application Logic Script -->
+    <script>
+        // State Variables
+        let activeTab = 'explore';
+        const quizScores = { 1: false, 2: false, 3: false };
+
+        // Geometry Engine State
+        const canvas = document.getElementById('geometryCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const center = { x: 225, y: 225 };
+        const radius = 150; // pixels (scale factor: 30px = 1cm)
+        const scale = 30;   // 30px is 1cm
+
+        // Chord Distance from center OM (offset along Y axis for simplicity, supports rotation/drag)
+        let chordDistance = 80; // in pixels
+        let isDragging = false;
+
+        // Initialize Canvas Logic
+        function initCanvas() {
+            drawGeometry();
+
+            // Event Listeners for dragging the chord M
+            canvas.addEventListener('mousedown', startDrag);
+            canvas.addEventListener('mousemove', handleDrag);
+            canvas.addEventListener('mouseup', endDrag);
+            canvas.addEventListener('mouseleave', endDrag);
+
+            // Touch events for mobile support
+            canvas.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent('mousedown', {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                canvas.dispatchEvent(mouseEvent);
+            });
+
+            canvas.addEventListener('touchmove', (e) => {
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent('mousemove', {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                canvas.dispatchEvent(mouseEvent);
+            });
+
+            canvas.addEventListener('touchend', () => {
+                const mouseEvent = new MouseEvent('mouseup', {});
+                canvas.dispatchEvent(mouseEvent);
+            });
+        }
+
+        function startDrag(e) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            // Check if mouse is near point M or chord AB
+            const mY = center.y + chordDistance;
+            if (Math.abs(mouseY - mY) < 30 && Math.abs(mouseX - center.x) < 160) {
+                isDragging = true;
+            }
+        }
+
+        function handleDrag(e) {
+            if (!isDragging) return;
+            const rect = canvas.getBoundingClientRect();
+            const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            // Calculate new chord distance relative to center
+            let newDist = mouseY - center.y;
+            // Clamp distance within circle boundaries
+            newDist = Math.max(15, Math.min(radius - 15, newDist));
+            chordDistance = newDist;
+
+            // Sync with slider
+            document.getElementById('slider-dist').value = chordDistance;
+
+            drawGeometry();
+        }
+
+        function endDrag() {
+            isDragging = false;
+        }
+
+        function onSliderChange(val) {
+            chordDistance = parseFloat(val);
+            drawGeometry();
+        }
+
+        // Draw Complete Geometry Scene
+        function drawGeometry() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // UI Toggles
+            const showRadii = document.getElementById('chk-show-radii').checked;
+            const showTriangles = document.getElementById('chk-show-triangles').checked;
+            const showCongruence = document.getElementById('chk-show-congruence').checked;
+
+            // Mathematical Coordinates
+            const O = { x: center.x, y: center.y };
+            const d = chordDistance; // OM in px
+            const halfChord = Math.sqrt(radius * radius - d * d); // AM = BM in px
+
+            const M = { x: center.x, y: center.y + d };
+            const A = { x: center.x - halfChord, y: center.y + d };
+            const B = { x: center.x + halfChord, y: center.y + d };
+
+            // 1. Fill Right Triangles if enabled
+            if (showTriangles) {
+                // Triangle OAM (Indigo)
+                ctx.beginPath();
+                ctx.moveTo(O.x, O.y);
+                ctx.lineTo(A.x, A.y);
+                ctx.lineTo(M.x, M.y);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(99, 102, 241, 0.12)';
+                ctx.fill();
+
+                // Triangle OBM (Emerald)
+                ctx.beginPath();
+                ctx.moveTo(O.x, O.y);
+                ctx.lineTo(B.x, B.y);
+                ctx.lineTo(M.x, M.y);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+                ctx.fill();
+            }
+
+            // 2. Draw Main Circle
+            ctx.beginPath();
+            ctx.arc(O.x, O.y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // 3. Draw Chord AB
+            ctx.beginPath();
+            ctx.moveTo(A.x, A.y);
+            ctx.lineTo(B.x, B.y);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // 4. Draw Perpendicular OM from Center
+            ctx.beginPath();
+            ctx.moveTo(O.x, O.y);
+            ctx.lineTo(M.x, M.y);
+            ctx.strokeStyle = '#e11d48'; // Red/Rose
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 5. Draw Radii OA and OB
+            if (showRadii) {
+                ctx.beginPath();
+                ctx.setLineDash([5, 4]);
+                ctx.moveTo(O.x, O.y);
+                ctx.lineTo(A.x, A.y);
+                ctx.moveTo(O.x, O.y);
+                ctx.lineTo(B.x, B.y);
+                ctx.strokeStyle = '#4f46e5';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.setLineDash([]); // Reset
+            }
+
+            // 6. Right Angle Indicator at M (Angle OMA = 90 deg)
+            const squareSize = 12;
+            ctx.beginPath();
+            ctx.moveTo(M.x - squareSize, M.y);
+            ctx.lineTo(M.x - squareSize, M.y - squareSize);
+            ctx.lineTo(M.x, M.y - squareSize);
+            ctx.strokeStyle = '#e11d48';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 7. Tick Marks for Congruence (AM = BM)
+            if (showCongruence) {
+                const tickLen = 8;
+                // AM tick
+                const midAM = (A.x + M.x) / 2;
+                ctx.beginPath();
+                ctx.moveTo(midAM - 2, M.y - tickLen / 2);
+                ctx.lineTo(midAM - 2, M.y + tickLen / 2);
+                ctx.moveTo(midAM + 2, M.y - tickLen / 2);
+                ctx.lineTo(midAM + 2, M.y + tickLen / 2);
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // BM tick
+                const midBM = (B.x + M.x) / 2;
+                ctx.beginPath();
+                ctx.moveTo(midBM - 2, M.y - tickLen / 2);
+                ctx.lineTo(midBM - 2, M.y + tickLen / 2);
+                ctx.moveTo(midBM + 2, M.y - tickLen / 2);
+                ctx.lineTo(midBM + 2, M.y + tickLen / 2);
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // 8. Draw Point Dots and Labels
+            drawPoint(O, 'O', -12, -12, '#1e293b');
+            drawPoint(A, 'A', -22, 10, '#1e293b');
+            drawPoint(B, 'B', 14, 10, '#1e293b');
+            drawPoint(M, 'M', 0, 22, '#e11d48');
+
+            // 9. Update Live Readings in UI
+            const realRadius = (radius / scale).toFixed(1);
+            const realOM = (d / scale).toFixed(1);
+            const realAM = (halfChord / scale).toFixed(1);
+
+            document.getElementById('val-am').innerText = `${realAM} cm`;
+            document.getElementById('val-bm').innerText = `${realAM} cm`;
+            document.getElementById('val-oa').innerText = `${realRadius} cm`;
+            document.getElementById('val-ob').innerText = `${realRadius} cm`;
+            document.getElementById('val-om').innerText = `${realOM} cm`;
+        }
+
+        function drawPoint(pt, label, offsetX, offsetY, color) {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.font = 'bold 15px Pretendard, sans-serif';
+            ctx.fillStyle = color;
+            ctx.fillText(label, pt.x + offsetX, pt.y + offsetY);
+        }
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            activeTab = tabId;
+
+            // Hide all tab content
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('block'));
+
+            // Show current tab content
+            const currentTab = document.getElementById(`tab-${tabId}`);
+            currentTab.classList.remove('hidden');
+            currentTab.classList.add('block');
+
+            // Reset tab button states
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-600', 'text-indigo-600');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+
+            // Highlight active button
+            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500');
+            activeBtn.classList.add('border-indigo-600', 'text-indigo-600');
+
+            if (tabId === 'explore') {
+                drawGeometry();
+            }
+        }
+
+        // Proof Verification Logic
+        function checkProofAnswer() {
+            const s1 = document.getElementById('p-step1').value;
+            const s2 = document.getElementById('p-step2').value;
+            const s3 = document.getElementById('p-step3').value;
+            const s4 = document.getElementById('p-step4').value;
+
+            const feedback = document.getElementById('proof-feedback');
+            feedback.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200');
+
+            if (s1 === 'OMB' && s2 === 'OB' && s3 === 'OM' && s4 === 'RHS') {
+                feedback.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+                feedback.innerHTML = '🎉 <strong>정답입니다!</strong> 직각(R), 빗변 반지름(H), 공통 변(S)에 의해 $\\triangle OAM \\equiv \\triangle OBM$ (RHS 합동)이 성립함을 완벽히 증명하셨습니다!';
+            } else {
+                feedback.classList.add('bg-rose-50', 'text-rose-800', 'border', 'border-rose-200');
+                feedback.innerHTML = '💡 <strong>다시 한번 생각해보세요!</strong><br>' + 
+                    '• (1) 직각의 위치 $\\angle OMA = \\angle OMB = 90^\\circ$<br>' +
+                    '• (2) 빗변인 반지름 $\\overline{OA} = \\overline{OB}$<br>' +
+                    '• (3) 공통인 높이 $\\overline{OM}$<br>' +
+                    '• 직각삼각형의 합동 조건은 <strong>RHS 합동</strong>입니다.';
+            }
+        }
+
+        // Quiz Options Selection Engine
+        function selectQuizOption(probNum, optNum, isCorrect) {
+            // Clear prior selected button styles in this problem
+            document.querySelectorAll(`.q-opt-${probNum}`).forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600', 'bg-rose-100', 'border-rose-300', 'bg-emerald-100', 'border-emerald-400');
+                btn.classList.add('bg-white', 'text-slate-800');
+            });
+
+            const expBox = document.getElementById(`q-exp-${probNum}`);
+            expBox.classList.remove('hidden');
+
+            quizScores[probNum] = isCorrect;
+            updateQuizScore();
+        }
+
+        function updateQuizScore() {
+            const correctCount = Object.values(quizScores).filter(Boolean).length;
+            document.getElementById('quiz-score-badge').innerText = `점수: ${correctCount} / 3`;
+        }
+
+        // Window onload initialization
+        window.onload = function() {
+            initCanvas();
+        };
+    </script>
+</body>
+</html>
